@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <!-- Этот тег помогает Telegram понять, что это внешняя страница -->
+    <meta property="og:type" content="website">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>С 8 Марта! Игра</title>
+    <style>
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        html, body {
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #0f0f23;
+            position: fixed;
+        }
+        
+        /* Баннер для Telegram */
+        .telegram-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(90deg, #ff69b4, #ff1493);
+            color: white;
+            text-align: center;
+            padding: 16px;
+            font-size: 18px;
+            font-weight: 500;
+            z-index: 10000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+        }
+        
+        .telegram-banner button {
+            background: white;
+            color: #ff1493;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+        
+        .telegram-banner button:active {
+            transform: scale(0.95);
+        }
+        
+        .telegram-banner .close-btn {
+            background: transparent;
+            color: white;
+            box-shadow: none;
+            font-size: 24px;
+            padding: 0 10px;
+        }
+        
+        /* Экран игры */
+        .game-screen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 16px;
+            padding-top: max(env(safe-area-inset-top, 16px), 16px);
+            padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px);
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 12px;
+            margin-top: max(env(safe-area-inset-top, 0px), 0px);
+            width: 100%;
+        }
+        
+        .title {
+            color: #fff;
+            font-size: clamp(1.4rem, 6vw, 1.9rem);
+            margin-bottom: 4px;
+            text-shadow: 0 2px 10px rgba(255,105,180,0.5);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        .subtitle {
+            color: #ffb3c1;
+            font-size: clamp(0.85rem, 3.8vw, 1.1rem);
+            line-height: 1.4;
+            padding: 0 10px;
+        }
+        
+        .status {
+            color: rgba(255,255,255,0.7);
+            font-size: clamp(0.8rem, 3.2vw, 0.95rem);
+            margin-bottom: 16px;
+            min-height: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .progress {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .progress-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.15);
+            border: 2px solid rgba(255,255,255,0.25);
+            transition: all 0.3s ease;
+        }
+        
+        .progress-dot.active {
+            background: #ff69b4;
+            border-color: #ff69b4;
+            box-shadow: 0 0 12px rgba(255,105,180,0.7);
+        }
+        
+        .progress-dot.matched {
+            background: #00e676;
+            border-color: #00e676;
+            box-shadow: 0 0 12px rgba(0,230,118,0.7);
+        }
+        
+        .grid-container {
+            width: 100%;
+            max-width: 380px;
+            aspect-ratio: 1;
+            padding: 12px;
+            background: rgba(255,255,255,0.07);
+            border-radius: 28px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            margin: auto 0;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 12px;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .cell {
+            background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.1) 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(2.2rem, 9vw, 3rem);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid rgba(255,255,255,0.18);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .cell::before {
+            content: '?';
+            font-size: clamp(1.6rem, 6.5vw, 2.2rem);
+            color: rgba(255,255,255,0.4);
+            font-weight: bold;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+        }
+        
+        .cell:active {
+            transform: scale(0.94);
+            background: linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.18) 100%);
+        }
+        
+        .cell.revealed {
+            background: linear-gradient(135deg, rgba(255,105,180,0.35) 0%, rgba(255,20,147,0.25) 100%);
+            border-color: rgba(255,105,180,0.7);
+        }
+        
+        .cell.revealed::before {
+            display: none;
+        }
+        
+        .cell.revealed .emoji {
+            display: block;
+            animation: popIn 0.3s ease;
+        }
+        
+        .cell.matched {
+            background: linear-gradient(135deg, #00e676 0%, #00c853 100%);
+            border-color: #00e676;
+            animation: matchPulse 0.5s ease;
+            box-shadow: 0 0 30px rgba(0,230,118,0.6);
+        }
+        
+        .cell.matched::before {
+            display: none;
+        }
+        
+        .cell.wrong {
+            animation: shake 0.5s ease, closeCell 0.3s ease 0.5s forwards;
+        }
+        
+        .cell.wrong::before {
+            animation: fadeOut 0.3s ease 0.5s forwards;
+        }
+        
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            70% { transform: scale(1.15) rotate(8deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        
+        @keyframes matchPulse {
+            0%, 100% { transform: scale(1); }
+            30% { transform: scale(1.12); }
+            60% { transform: scale(1.05); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        
+        @keyframes closeCell {
+            to {
+                background: linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.1) 100%);
+                border-color: rgba(255,255,255,0.18);
+            }
+        }
+        
+        @keyframes fadeOut {
+            to { opacity: 0; }
+        }
+        
+        .emoji {
+            display: none;
+            font-size: inherit;
+            z-index: 2;
+            position: relative;
+        }
+        
+        /* Экран победы */
+        .win-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #fff0f5 0%, #ffe4ec 30%, #ffd6e8 60%, #ffc4e1 100%);
+            z-index: 1000;
+            overflow: hidden;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+        
+        .win-content {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .win-title {
+            font-size: clamp(2rem, 8vw, 2.8rem);
+            color: #d63384;
+            text-shadow: 2px 2px 0px rgba(255,255,255,0.9), 0 4px 20px rgba(214,51,132,0.3);
+            margin-bottom: 8px;
+            animation: fadeInDown 0.8s ease-out;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.2;
+        }
+        
+        .win-subtitle {
+            font-size: clamp(1.1rem, 4.5vw, 1.3rem);
+            color: #e83e8c;
+            margin-bottom: 16px;
+            animation: fadeInDown 0.8s ease-out 0.2s both;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .big-eight {
+            font-size: clamp(6rem, 25vw, 9rem);
+            background: linear-gradient(135deg, #ff006e 0%, #d63384 50%, #ff4d6d 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 4px 15px rgba(214,51,132,0.4));
+            animation: eightPulse 2s ease-in-out infinite;
+            margin: 5px 0;
+            line-height: 1;
+        }
+        
+        @keyframes eightPulse {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 4px 15px rgba(214,51,132,0.4)); }
+            50% { transform: scale(1.1); filter: drop-shadow(0 8px 30px rgba(214,51,132,0.7)); }
+        }
+        
+        .win-message {
+            background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 22px 20px;
+            max-width: 360px;
+            width: 100%;
+            color: #88115c;
+            font-size: clamp(1rem, 4.2vw, 1.2rem);
+            line-height: 1.7;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.9);
+            box-shadow: 0 15px 40px rgba(214,51,132,0.25);
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .restart-btn {
+            padding: 18px 36px;
+            background: linear-gradient(135deg, #ff69b4 0%, #ff1493 100%);
+            color: white;
+            border: none;
+            border-radius: 40px;
+            font-size: clamp(1.1rem, 4.5vw, 1.2rem);
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(255,105,180,0.5);
+            animation: fadeInUp 0.8s ease-out 0.6s both;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            -webkit-appearance: none;
+            appearance: none;
+            min-width: 220px;
+            letter-spacing: 0.5px;
+        }
+        
+        .restart-btn:active {
+            transform: scale(0.96);
+            box-shadow: 0 4px 15px rgba(255,105,180,0.6);
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            top: 0;
+            left: 0;
+        }
+        
+        .confetti-piece {
+            position: absolute;
+            font-size: clamp(20px, 6vw, 28px);
+            animation: confettiFall 3.5s linear infinite;
+            opacity: 0.9;
+            will-change: transform;
+        }
+        
+        @keyframes confettiFall {
+            0% { transform: translateY(-150px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+        
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(25px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Фиксы для iOS */
+        @supports (-webkit-touch-callout: none) {
+            .game-screen, .win-screen {
+                min-height: -webkit-fill-available;
+            }
+        }
+        
+        /* Для очень маленьких экранов */
+        @media (max-height: 600px) {
+            .header {
+                margin-bottom: 8px;
+            }
+            
+            .title {
+                font-size: clamp(1.2rem, 5vw, 1.5rem);
+            }
+            
+            .grid-container {
+                max-width: 300px;
+            }
+            
+            .cell {
+                font-size: clamp(1.8rem, 7vw, 2.2rem);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Баннер для Telegram -->
+    <div class="telegram-banner" id="telegramBanner">
+        <span>📱 Открыть в браузере для лучшей работы</span>
+        <button onclick="openInBrowser()">Открыть</button>
+        <button class="close-btn" onclick="closeBanner()">✕</button>
+    </div>
+    
+    <!-- Игровой экран -->
+    <div class="game-screen" id="gameScreen">
+        <div class="header">
+            <h1 class="title">🌸 С 8 Марта! 🌸</h1>
+            <p class="subtitle">Найди три одинаковых цветка подряд</p>
+        </div>
+        
+        <div class="status">
+            <span>Прогресс:</span>
+            <div class="progress">
+                <div class="progress-dot" id="dot1"></div>
+                <div class="progress-dot" id="dot2"></div>
+                <div class="progress-dot" id="dot3"></div>
+            </div>
+        </div>
+        
+        <div class="grid-container">
+            <div class="grid" id="grid"></div>
+        </div>
+    </div>
+    
+    <!-- Экран победы -->
+    <div class="win-screen" id="winScreen">
+        <div class="win-content">
+            <div class="confetti" id="confetti"></div>
+            
+            <h1 class="win-title">🎉 Поздравляем! 🎉</h1>
+            <p class="win-subtitle">Вы нашли три цветка!</p>
+            
+            <div class="big-eight">8</div>
+            
+            <div class="win-message">
+                С Международным женским днём! Желаю весеннего настроения, 
+                море цветов и океан счастья! Пусть каждый день дарит радость 
+                и любовь! 🌷✨
+            </div>
+            
+            <button class="restart-btn" id="restartBtn">Играть снова</button>
+        </div>
+    </div>
+    
+    <script>
+        (function() {
+            "use strict";
+            
+            // Функции для баннера Telegram
+            window.openInBrowser = function() {
+                // Пытаемся открыть текущую страницу во внешнем браузере
+                if (navigator.userAgent.includes('Telegram')) {
+                    // Для Android
+                    if (/android/i.test(navigator.userAgent)) {
+                        window.location.href = 'intent://' + window.location.href.replace(/^https?:\/\//i, '') + '#Intent;scheme=https;package=com.android.chrome;end;';
+                    }
+                    // Для iOS
+                    else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+                        window.location.href = window.location.href.replace(/^https?:\/\//i, 'googlechrome://');
+                        setTimeout(function() {
+                            window.location.href = window.location.href;
+                        }, 200);
+                    }
+                }
+            };
+            
+            window.closeBanner = function() {
+                document.getElementById('telegramBanner').style.display = 'none';
+            };
+            
+            // Показываем баннер только в Telegram
+            if (navigator.userAgent.includes('Telegram') || navigator.userAgent.includes('FBAN') || navigator.userAgent.includes('FBAV')) {
+                document.getElementById('telegramBanner').style.display = 'flex';
+            }
+            
+            // Игровые переменные
+            const flowers = ['🌷', '🌹', '🌺', '🌸', '🌻', '🌼', '🪻', '💐', '🌿'];
+            let grid = [];
+            let opened = [];
+            let isProcessing = false;
+            
+            // Инициализация игры
+            function initGame() {
+                opened = [];
+                isProcessing = false;
+                updateProgress();
+                
+                // Создаём гарантированную победную комбинацию
+                const winFlower = flowers[Math.floor(Math.random() * flowers.length)];
+                const winPatterns = [
+                    [0,1,2], [3,4,5], [6,7,8],
+                    [0,3,6], [1,4,7], [2,5,8],
+                    [0,4,8], [2,4,6]
+                ];
+                const winPattern = winPatterns[Math.floor(Math.random() * winPatterns.length)];
+                
+                grid = new Array(9).fill(null);
+                
+                winPattern.forEach(pos => {
+                    grid[pos] = winFlower;
+                });
+                
+                const otherFlowers = flowers.filter(f => f !== winFlower);
+                for (let i = 0; i < 9; i++) {
+                    if (grid[i] === null) {
+                        grid[i] = otherFlowers[Math.floor(Math.random() * otherFlowers.length)];
+                    }
+                }
+                
+                // Перемешиваем
+                for (let i = grid.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [grid[i], grid[j]] = [grid[j], grid[i]];
+                }
+                
+                renderGrid();
+            }
+            
+            function renderGrid() {
+                const gridEl = document.getElementById('grid');
+                if (!gridEl) return;
+                
+                gridEl.innerHTML = '';
+                
+                grid.forEach((flower, index) => {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.setAttribute('data-index', index);
+                    
+                    const emoji = document.createElement('span');
+                    emoji.className = 'emoji';
+                    emoji.textContent = flower;
+                    cell.appendChild(emoji);
+                    
+                    const openedCell = opened.find(o => o.index === index);
+                    if (openedCell) {
+                        cell.classList.add('revealed');
+                        if (openedCell.matched) {
+                            cell.classList.add('matched');
+                        }
+                    }
+                    
+                    cell.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleCellClick(index, cell, flower);
+                    });
+                    
+                    cell.addEventListener('touchstart', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleCellClick(index, cell, flower);
+                    }, { passive: false });
+                    
+                    gridEl.appendChild(cell);
+                });
+            }
+            
+            function handleCellClick(index, cellElement, flower) {
+                if (isProcessing || opened.some(o => o.index === index)) return;
+                
+                cellElement.classList.add('revealed');
+                opened.push({ index, flower, matched: false });
+                updateProgress();
+                
+                checkGameState();
+            }
+            
+            function checkGameState() {
+                if (opened.length === 0) return;
+                
+                const lastOpened = opened[opened.length - 1];
+                const firstFlower = opened[0].flower;
+                
+                if (lastOpened.flower !== firstFlower) {
+                    isProcessing = true;
+                    highlightWrong(lastOpened.index);
+                    
+                    setTimeout(() => {
+                        closeAll();
+                        isProcessing = false;
+                    }, 600);
+                    return;
+                }
+                
+                if (opened.length === 3) {
+                    isProcessing = true;
+                    opened.forEach(o => o.matched = true);
+                    highlightMatched();
+                    updateProgress();
+                    
+                    setTimeout(() => {
+                        showWinScreen();
+                    }, 700);
+                }
+            }
+            
+            function highlightWrong(wrongIndex) {
+                const cells = document.querySelectorAll('.cell');
+                opened.forEach(o => {
+                    if (o.index === wrongIndex && cells[o.index]) {
+                        cells[o.index].classList.add('wrong');
+                    }
+                });
+            }
+            
+            function closeAll() {
+                opened = [];
+                updateProgress();
+                renderGrid();
+            }
+            
+            function highlightMatched() {
+                const cells = document.querySelectorAll('.cell');
+                opened.forEach(o => {
+                    if (cells[o.index]) {
+                        cells[o.index].classList.add('matched');
+                    }
+                });
+            }
+            
+            function updateProgress() {
+                for (let i = 1; i <= 3; i++) {
+                    const dot = document.getElementById('dot' + i);
+                    if (!dot) continue;
+                    
+                    if (i <= opened.length) {
+                        dot.classList.add('active');
+                        if (opened[i-1]?.matched) {
+                            dot.classList.add('matched');
+                        } else {
+                            dot.classList.remove('matched');
+                        }
+                    } else {
+                        dot.className = 'progress-dot';
+                    }
+                }
+            }
+            
+            function showWinScreen() {
+                const gameScreen = document.getElementById('gameScreen');
+                const winScreen = document.getElementById('winScreen');
+                
+                if (gameScreen) gameScreen.style.display = 'none';
+                if (winScreen) winScreen.style.display = 'block';
+                
+                createConfetti();
+            }
+            
+            function createConfetti() {
+                const confettiEl = document.getElementById('confetti');
+                if (!confettiEl) return;
+                
+                confettiEl.innerHTML = '';
+                const pieces = ['🌸', '💐', '🌷', '✨', '🎀', '💖', '🌹', '🌺', '⭐', '💫'];
+                
+                for (let i = 0; i < 35; i++) {
+                    const piece = document.createElement('div');
+                    piece.className = 'confetti-piece';
+                    piece.textContent = pieces[Math.floor(Math.random() * pieces.length)];
+                    piece.style.left = Math.random() * 100 + '%';
+                    piece.style.animationDelay = Math.random() * 2.5 + 's';
+                    piece.style.animationDuration = (2.5 + Math.random() * 2) + 's';
+                    piece.style.fontSize = (18 + Math.random() * 15) + 'px';
+                    confettiEl.appendChild(piece);
+                }
+            }
+            
+            function restartGame() {
+                const winScreen = document.getElementById('winScreen');
+                const gameScreen = document.getElementById('gameScreen');
+                
+                if (winScreen) winScreen.style.display = 'none';
+                if (gameScreen) gameScreen.style.display = 'flex';
+                
+                initGame();
+            }
+            
+            // Назначаем обработчик на кнопку рестарта
+            const restartBtn = document.getElementById('restartBtn');
+            if (restartBtn) {
+                restartBtn.addEventListener('click', restartGame);
+                restartBtn.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    restartGame();
+                }, { passive: false });
+            }
+            
+            // Предотвращение скролла и зума
+            document.addEventListener('touchmove', function(e) {
+                if (e.target.closest('.game-screen') || e.target.closest('.win-content')) {
+                    if (!e.target.closest('.win-content') || 
+                        (e.target.closest('.win-content') && e.target.scrollTop === 0 && e.deltaY < 0)) {
+                        e.preventDefault();
+                    }
+                }
+            }, { passive: false });
+            
+            document.addEventListener('gesturestart', function(e) {
+                e.preventDefault();
+            });
+            
+            // Запуск игры
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initGame);
+            } else {
+                initGame();
+            }
+        })();
+    </script>
+</body>
+</html>
